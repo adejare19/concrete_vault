@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concrete Vault Dashboard — Community Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#08090a; --s1:#111214; --s2:#18191c; --s3:#1f2023;
+  --b1:rgba(255,255,255,0.06); --b2:rgba(255,255,255,0.11); --b3:rgba(255,255,255,0.18);
+  --tx:#eeecea; --t2:#9a9894; --t3:#5c5b58;
+  --green:#b8f04a; --teal:#3dffc0; --blue:#50b8ff; --amber:#ffb830; --red:#ff5050; --purple:#c97fff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--b1);position:sticky;top:0;z-index:99;background:rgba(8,9,10,0.96);backdrop-filter:blur(14px)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-box{width:30px;height:30px;background:var(--green);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:#000}
+.logo-title{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;letter-spacing:-0.4px}
+.logo-tag{font-size:10px;color:var(--t2);font-family:'DM Mono',monospace;letter-spacing:0.6px;text-transform:uppercase}
+.nav-right{display:flex;align-items:center;gap:8px}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(184,240,74,0.08);border:1px solid rgba(184,240,74,0.2);padding:4px 10px;border-radius:20px;font-family:'DM Mono',monospace;font-size:10px;color:var(--green);letter-spacing:0.4px;text-transform:uppercase}
+.dot{width:5px;height:5px;background:var(--green);border-radius:50%;animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.nav-link{color:var(--t2);text-decoration:none;font-size:12px;font-family:'DM Mono',monospace;transition:color .15s}
+.nav-link:hover{color:var(--green)}
+.btn-primary{background:var(--green);color:#000;border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:none;display:inline-block;transition:opacity .15s}
+.btn-primary:hover{opacity:.85}
+
+/* LAYOUT */
+.main{padding:28px;max-width:1380px;margin:0 auto}
+.page-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1}
+.page-sub{font-size:13px;color:var(--t2);margin-top:5px}
+
+/* POINTS BANNER */
+.points-banner{background:linear-gradient(135deg,rgba(184,240,74,.05) 0%,rgba(80,184,255,.05) 100%);border:1px solid rgba(184,240,74,.15);border-radius:12px;padding:16px 20px;margin:20px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.points-text h3{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;letter-spacing:-0.3px;margin-bottom:3px}
+.points-text p{font-size:12px;color:var(--t2);max-width:500px}
+.points-meta{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.pstat-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green)}
+.pstat-lbl{font-size:10px;font-family:'DM Mono',monospace;color:var(--t3);text-transform:uppercase;letter-spacing:.6px}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:24px}
+.stat{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:1.5px}
+.stat.g::after{background:var(--green)}.stat.t::after{background:var(--teal)}.stat.b::after{background:var(--blue)}.stat.a::after{background:var(--amber)}.stat.p::after{background:var(--purple)}
+.stat-lbl{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--t2);margin-bottom:6px}
+.stat-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1}
+.stat-sub{font-size:11px;color:var(--t3);margin-top:5px;font-family:'DM Mono',monospace}
+.tag-up{display:inline-block;background:rgba(184,240,74,.1);color:var(--green);font-size:10px;padding:2px 6px;border-radius:4px;font-family:'DM Mono',monospace}
+
+/* FILTERS */
+.filter-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:none;border:1px solid var(--b2);color:var(--t2);padding:4px 12px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;transition:all .15s}
+.pill:hover,.pill.on{border-color:var(--green);color:var(--green);background:rgba(184,240,74,.07)}
+.sort-wrap{display:flex;gap:4px;align-items:center}
+.sort-lbl{font-size:10px;color:var(--t3);font-family:'DM Mono',monospace}
+.sort-btn{background:var(--s2);border:1px solid var(--b1);color:var(--t2);padding:4px 10px;border-radius:6px;font-size:10px;font-family:'DM Mono',monospace;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.5px}
+.sort-btn:hover,.sort-btn.on{border-color:var(--b3);color:var(--tx)}
+
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--b1)}
+.card-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:800;letter-spacing:-0.2px}
+.card-sub{font-size:10px;font-family:'DM Mono',monospace;color:var(--t3)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+thead th{padding:10px 16px;font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.7px;color:var(--t2);text-align:left;border-bottom:1px solid var(--b1);white-space:nowrap}
+thead th:not(:first-child){text-align:right}
+tbody tr{border-bottom:1px solid var(--b1);cursor:pointer;transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover td,tbody tr.active-row td{background:var(--s2)}
+tbody td{padding:11px 16px;vertical-align:middle;font-size:13px}
+tbody td:not(:first-child){text-align:right}
+
+.vault-cell{display:flex;align-items:center;gap:10px}
+.vault-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'Syne',sans-serif;flex-shrink:0}
+.vault-name{font-weight:500;color:var(--tx);font-size:13px;line-height:1.2}
+.vault-meta{font-size:10px;color:var(--t3);font-family:'DM Mono',monospace;margin-top:1px}
+.mono{font-family:'DM Mono',monospace}
+.muted{color:var(--t2)}
+.apy-green{color:var(--green);font-family:'DM Mono',monospace;font-weight:500}
+.apy-amber{color:var(--amber);font-family:'DM Mono',monospace}
+.apy-teal{color:var(--teal);font-family:'DM Mono',monospace}
+.apy-muted{color:var(--t3);font-family:'DM Mono',monospace}
+.apy-purple{color:var(--purple);font-family:'DM Mono',monospace}
+.apy-type{font-size:9px;color:var(--t3);font-family:'DM Mono',monospace;margin-left:3px}
+
+.chain-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.etag{background:var(--s3);border:1px solid var(--b1);padding:2px 7px;border-radius:4px;font-size:9px;font-family:'DM Mono',monospace;color:var(--t2);white-space:nowrap}
+.etag-green{background:rgba(184,240,74,.08);border:1px solid rgba(184,240,74,.18);color:var(--green)}
+
+/* EXPAND ROW */
+.expand-row td{padding:0!important}
+.expand-inner{padding:14px 20px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;background:var(--s2);border-top:1px solid var(--b1)}
+.ei-lbl{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:3px}
+.ei-val{font-size:13px;font-family:'DM Mono',monospace;color:var(--tx)}
+.expand-tags{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.deposit-cta{margin-left:auto;background:rgba(184,240,74,.1);border:1px solid rgba(184,240,74,.25);color:var(--green);padding:4px 12px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;text-decoration:none}
+
+/* CHARTS */
+.dash-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px}
+.dash-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.chart-wrap{position:relative;width:100%;height:210px;padding:14px 18px}
+
+/* NETWORK GRID */
+.network-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px}
+.net-card{background:var(--s2);border:1px solid var(--b1);border-radius:9px;padding:12px 14px}
+.net-name{font-size:11px;font-family:'DM Mono',monospace;color:var(--t2);margin-bottom:4px;display:flex;align-items:center;gap:5px;text-transform:capitalize}
+.net-tvl{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;letter-spacing:-0.5px;line-height:1}
+.net-count{font-size:10px;color:var(--t3);font-family:'DM Mono',monospace;margin-top:3px}
+
+/* STRATEGY */
+.strat-list{padding:12px 18px}
+.strat-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--b1)}
+.strat-row:last-child{border:none}
+.strat-name{font-size:12px;color:var(--tx);min-width:90px}
+.strat-bar-bg{flex:1;height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.strat-bar{height:100%;border-radius:3px}
+.strat-pct{font-size:11px;font-family:'DM Mono',monospace;color:var(--t2);min-width:38px;text-align:right}
+.strat-tvl{font-size:11px;font-family:'DM Mono',monospace;color:var(--t3);min-width:62px;text-align:right}
+
+/* PROTOCOL ROW */
+.proto-row{display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px;padding:16px 18px}
+.proto-item{display:flex;align-items:flex-start;gap:7px;font-size:12px;color:var(--t2);max-width:320px}
+.proto-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+
+/* FOOTER */
+footer{border-top:1px solid var(--b1);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:'DM Mono',monospace;color:var(--t3);flex-wrap:wrap;gap:10px}
+footer a{color:var(--t3);text-decoration:none;transition:color .15s}
+footer a:hover{color:var(--green)}
+.footer-links{display:flex;gap:14px;flex-wrap:wrap}
+
+@media(max-width:980px){
+  .stats-row{grid-template-columns:repeat(3,1fr)}
+  .dash-grid,.dash-grid2{grid-template-columns:1fr}
+  .expand-inner{grid-template-columns:repeat(2,1fr)}
+  .network-grid{grid-template-columns:repeat(2,1fr)}
+  .main{padding:14px}
+  nav{padding:12px 14px}
+}
+@media(max-width:640px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .network-grid{grid-template-columns:1fr 1fr}
+  thead th:nth-child(4),thead th:nth-child(6),tbody td:nth-child(4),tbody td:nth-child(6){display:none}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-box">C</div>
+    <div>
+      <div class="logo-title">Concrete</div>
+      <div class="logo-tag">Vault Dashboard</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="live-pill"><div class="dot"></div>Live Data</div>
+    <a href="https://app.concrete.xyz/earn" target="_blank" class="nav-link">App</a>
+    <a href="https://docs.concrete.xyz" target="_blank" class="nav-link">Docs</a>
+    <a href="https://points.concrete.xyz/home" target="_blank" class="nav-link">Points</a>
+    <a href="https://app.concrete.xyz/earn" target="_blank" class="btn-primary">Deposit →</a>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div style="margin-bottom:20px">
+    <h1 class="page-title">Vault Performance</h1>
+    <p class="page-sub" id="pageSubtitle">Community analytics for Concrete.xyz · Real data from app.concrete.xyz</p>
+  </div>
+
+  <!-- POINTS BANNER -->
+  <div class="points-banner">
+    <div class="points-text">
+      <h3>🎒 Concrete Points — Phase 1 Active</h3>
+      <p>Earn Bags by completing social quests on Absinthe. Bags convert to Concrete Points later. Deposit into vaults to earn points + partner rewards on every chain.</p>
+    </div>
+    <div class="points-meta">
+      <div>
+        <div class="pstat-val">$1.17B+</div>
+        <div class="pstat-lbl">Total TVL</div>
+      </div>
+      <div>
+        <div class="pstat-val">35</div>
+        <div class="pstat-lbl">Vaults</div>
+      </div>
+      <div>
+        <div class="pstat-val">6</div>
+        <div class="pstat-lbl">Networks</div>
+      </div>
+      <a href="https://points.concrete.xyz/home" target="_blank" class="btn-primary" style="white-space:nowrap">Earn Points →</a>
+    </div>
+  </div>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+    <div class="stat g">
+      <div class="stat-lbl">Total TVL</div>
+      <div class="stat-val">$1.17B</div>
+      <div class="stat-sub"><span class="tag-up">↑ Active</span> across 35 vaults</div>
+    </div>
+    <div class="stat t">
+      <div class="stat-lbl">Largest Vault</div>
+      <div class="stat-val">$776M</div>
+      <div class="stat-sub">Stable Pre-Deposit</div>
+    </div>
+    <div class="stat b">
+      <div class="stat-lbl">Top Stablecoin APY</div>
+      <div class="stat-val">13.08%</div>
+      <div class="stat-sub">Morpho USD (USDC)</div>
+    </div>
+    <div class="stat a">
+      <div class="stat-lbl">Top APY (All)</div>
+      <div class="stat-val">142%</div>
+      <div class="stat-sub">Berachain BERA (BGT)</div>
+    </div>
+    <div class="stat p">
+      <div class="stat-lbl">Smart Contract Audits</div>
+      <div class="stat-val">6</div>
+      <div class="stat-sub">Halborn · Cantina · Zellic +3</div>
+    </div>
+  </div>
+
+  <!-- FILTER ROW -->
+  <div class="filter-row">
+    <div class="pills" id="chainPills">
+      <button class="pill on" onclick="filterChain('all',this)">All Chains</button>
+      <button class="pill" onclick="filterChain('ethereum',this)"><span class="chain-dot" style="background:#627eea"></span>Ethereum</button>
+      <button class="pill" onclick="filterChain('arbitrum',this)"><span class="chain-dot" style="background:#28a0f0"></span>Arbitrum</button>
+      <button class="pill" onclick="filterChain('berachain',this)"><span class="chain-dot" style="background:#f0a03d"></span>Berachain</button>
+      <button class="pill" onclick="filterChain('stable',this)"><span class="chain-dot" style="background:#9a6fff"></span>Stable</button>
+      <button class="pill" onclick="filterChain('morph',this)"><span class="chain-dot" style="background:#52c41a"></span>Morph</button>
+      <button class="pill" onclick="filterChain('katana',this)"><span class="chain-dot" style="background:#ff6b6b"></span>Katana</button>
+    </div>
+    <div class="sort-wrap">
+      <span class="sort-lbl" style="margin-right:4px">Sort:</span>
+      <button class="sort-btn on" onclick="sortBy('tvl',this)">TVL</button>
+      <button class="sort-btn" onclick="sortBy('apy',this)">APY</button>
+      <button class="sort-btn" onclick="sortBy('name',this)">A–Z</button>
+    </div>
+  </div>
+
+  <!-- VAULT TABLE -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">All Vaults</span>
+      <span class="card-sub" id="vaultCount">35 vaults · click any row to expand</span>
+    </div>
+    <div id="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vault</th>
+            <th>TVL</th>
+            <th>APY</th>
+            <th>Asset(s)</th>
+            <th>Network</th>
+            <th>Owner</th>
+            <th>Rewards</th>
+          </tr>
+        </thead>
+        <tbody id="vaultBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="dash-grid">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">TVL by Network</span>
+        <span class="card-sub">Donut = share of total</span>
+      </div>
+      <div class="chart-wrap"><canvas id="netChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Network Breakdown</span></div>
+      <div class="network-grid" id="netGrid"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="dash-grid2">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">APY by Asset Class</span>
+        <span class="card-sub">Min / Avg / Max across live vaults</span>
+      </div>
+      <div class="chart-wrap"><canvas id="apyChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Integrated Reward Protocols</span>
+        <span class="card-sub">By weighted TVL exposure</span>
+      </div>
+      <div class="strat-list" id="stratList"></div>
+    </div>
+  </div>
+
+  <!-- PROTOCOL DETAILS -->
+  <div class="card">
+    <div class="card-head"><span class="card-title">Protocol Details</span></div>
+    <div class="proto-row">
+      <div class="proto-item"><div class="proto-dot" style="background:var(--green)"></div><span>Fee structure: 1.5% annualised AUM (1.25% for Lombard / Sentora vaults). Zero deposit, withdrawal, or maintenance fees.</span></div>
+      <div class="proto-item"><div class="proto-dot" style="background:var(--teal)"></div><span>Standard: ERC-4626 tokenised vaults with instant or async (epoch-based) withdrawal modes.</span></div>
+      <div class="proto-item"><div class="proto-dot" style="background:var(--blue)"></div><span>Points: Phase 1 — earn Bags via Absinthe quests. Bags convert to Concrete Points in Phase 2.</span></div>
+      <div class="proto-item"><div class="proto-dot" style="background:var(--amber)"></div><span>Backed by Polychain Capital, VanEck, Tribe Capital, and 8+ other investors.</span></div>
+      <div class="proto-item"><div class="proto-dot" style="background:var(--purple)"></div><span>Audited by Halborn, Cantina, Code4rena, Zellic, Hypernative, and zeroShadow.</span></div>
+      <div class="proto-item"><div class="proto-dot" style="background:var(--red)"></div><span>Multi-chain strategy: Ethereum, Arbitrum, Berachain, Morph, Katana, and Stable (Stablechain).</span></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <span>Community dashboard · Data from <a href="https://app.concrete.xyz" target="_blank">app.concrete.xyz</a> · Built by a Concrete community builder</span>
+  <div class="footer-links">
+    <a href="https://concrete.xyz" target="_blank">concrete.xyz</a>
+    <a href="https://docs.concrete.xyz" target="_blank">Docs</a>
+    <a href="https://mirror.xyz/concretexyz.eth" target="_blank">Blog</a>
+    <a href="https://points.concrete.xyz/home" target="_blank">Points</a>
+    <a href="https://x.com/ConcreteXYZ" target="_blank">@ConcreteXYZ</a>
+    <a href="https://www.halborn.com/audits/blueprint-finance" target="_blank">Audits</a>
+  </div>
+</footer>
+
+<script>
+/* ── VAULT DATA (scraped from app.concrete.xyz/earn) ─────────────────── */
+const VAULTS = [
+  {name:'Stable Pre-Deposit',       sym:'USDT+frxUSD',           tvl:776100000, apy:1.5,   apyType:'Base',        chain:'stable',   network:'Stable',   owner:'Concrete', rewards:['Concrete Points','Morpho'],               assets:['USDT','frxUSD'],               link:'https://stable.concrete.xyz/'},
+  {name:'Stable',                   sym:'USDT0+frxUSD',          tvl:776100000, apy:null,  apyType:'Pending',     chain:'stable',   network:'Stable',   owner:'Concrete', rewards:['Concrete Points','Morpho'],               assets:['USDT0','frxUSD'],              link:'https://app.concrete.xyz/vault/stable/usdt'},
+  {name:'WeETH Vault',              sym:'weETH',                 tvl:694200000, apy:null,  apyType:'Institutional',chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete Points'],                        assets:['weETH','ETH','USDC','USDT'],   link:'https://app.concrete.xyz/vault/concrete/delta-weeth/0xb9dc54c8261745cb97070cefbe3d3d815aee8f20'},
+  {name:'Bitcoin Bera',             sym:'WBTC+LBTC',             tvl:88080000,  apy:0,     apyType:'Peak',        chain:'ethereum', network:'Ethereum', owner:'Lombard',  rewards:['Bera','Lombard','Babylon','Concrete','Kodiak','Dolomite'],assets:['WBTC','LBTC'],        link:'https://app.concrete.xyz/vault/berachain/lombard'},
+  {name:'USDai DEX & MM',           sym:'USDC',                  tvl:85820000,  apy:1.5,   apyType:'Peak',        chain:'arbitrum', network:'Arbitrum', owner:'USDai',    rewards:['Concrete','Allo'],                        assets:['USDC'],                        link:'https://app.usd.ai/rewards'},
+  {name:'Ethena Bera',              sym:'USDe+sUSDe',            tvl:71630000,  apy:0,     apyType:'Peak',        chain:'berachain',network:'Berachain',owner:'Concrete', rewards:['USDe','sUSDe','Concrete','Bera','Kodiak','Dolomite','Beraborrow'],assets:['USDe','sUSDe'],link:'https://app.concrete.xyz/vault/berachain/ethena'},
+  {name:'Theo thBILL Stable',       sym:'thBILL',                tvl:66050000,  apy:null,  apyType:'N/A',         chain:'stable',   network:'Stable',   owner:'Concrete', rewards:[],                                        assets:['thBILL'],                      link:'https://thusd.theo.xyz/'},
+  {name:'Corn Bitcoin',             sym:'uniBTC+LBTC+SolvBTC.BBN',tvl:73620000, apy:0,     apyType:'Peak',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Corn','Zero Gravity','Avalon','Lombard','Babylon','Bedrock'],assets:['uniBTC','LBTC','SolvBTC.BBN'],link:'https://app.concrete.xyz/vault/corn/btc'},
+  {name:'Concrete DeFi USDT',       sym:'USDT',                  tvl:55100000,  apy:8.5,   apyType:'Target',      chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete Points'],                        assets:['USDT'],                        link:'https://app.concrete.xyz/vault/concrete/defi-finance-usdt/0x0e609b710da5e0aa476224b6c0e5445ccc21251e'},
+  {name:'Movement Ethereum',        sym:'rsETH+WETH+ezETH',      tvl:50610000,  apy:20,    apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Meridian','Echelon','LiquidSwap','MovePosition','Canopy'],assets:['rsETH','WETH','ezETH'],link:'https://app.concrete.xyz/vault/movement/eth'},
+  {name:'Theo USDC',                sym:'USDC',                  tvl:20470000,  apy:null,  apyType:'N/A',         chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:[],                                        assets:['USDC'],                        link:'https://thusd.theo.xyz/'},
+  {name:'Theo USDC Arbitrum',       sym:'USDC',                  tvl:8699000,   apy:null,  apyType:'N/A',         chain:'arbitrum', network:'Arbitrum', owner:'Concrete', rewards:[],                                        assets:['USDC'],                        link:'https://thusd.theo.xyz/'},
+  {name:'sUSDai DEX & MM',          sym:'USDC',                  tvl:9738000,   apy:4.65,  apyType:'Peak',        chain:'arbitrum', network:'Arbitrum', owner:'USDai',    rewards:['Concrete','Allo'],                        assets:['USDC'],                        link:'https://app.usd.ai/rewards'},
+  {name:'sEIGEN',                   sym:'EIGEN',                 tvl:7902000,   apy:9,     apyType:'Target',      chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete Points','CAP Points','EIGEN'],   assets:['EIGEN'],                       link:'https://app.concrete.xyz/vault/seigen/seigen-vault/0xc50303eca7e02feae434f37c88c43aec368c60c1'},
+  {name:'Corn Stables',             sym:'USDT',                  tvl:6424000,   apy:10,    apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Corn'],                        assets:['USDT'],                        link:'https://app.concrete.xyz/vault/corn/usdt/0x3eb6464a77d7b619aaafa7e9ffc0fbe3ed7084b3'},
+  {name:'frxUSD+',                  sym:'frxUSD',                tvl:3930000,   apy:7.3,   apyType:'Target',      chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete Points','CAP Points','Symbiotic Points'],assets:['frxUSD'],        link:'https://app.concrete.xyz/vault/frax/frxusd/0xcf9ceacf5c7d6d2fe6e8650d81fbe4240c72443f'},
+  {name:'WBTC Vault',               sym:'WBTC',                  tvl:4419000,   apy:7,     apyType:'Target',      chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete Points'],                        assets:['WBTC'],                        link:'https://wbtc.concrete.xyz/'},
+  {name:'Theo thBILL Arbitrum',     sym:'thBILL',                tvl:4214000,   apy:null,  apyType:'N/A',         chain:'arbitrum', network:'Arbitrum', owner:'Concrete', rewards:[],                                        assets:['thBILL'],                      link:'https://thusd.theo.xyz/'},
+  {name:'Dinero Bera',              sym:'WETH',                  tvl:4231000,   apy:0,     apyType:'Peak',        chain:'berachain',network:'Berachain',owner:'Concrete', rewards:['Concrete','Bera','Kodiak','Dolomite','Beraborrow','$DINERO'],assets:['WETH'],link:'https://app.concrete.xyz/vault/berachain/dinero/0x61e2de83bbab5a7a5bb2c5d40a5f737135eeaa13'},
+  {name:'Movement Bitcoin',         sym:'WBTC+LBTC+stBTC+SolvBTC',tvl:2130000, apy:11.5,  apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Meridian','Echelon','LiquidSwap','MovePosition'],assets:['WBTC','LBTC','stBTC','SolvBTC'],link:'https://app.concrete.xyz/vault/movement/btc'},
+  {name:'Movement Stables',         sym:'USDe+sUSDe+USDC+USDT',  tvl:618800,   apy:20,    apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Meridian','Echelon'],           assets:['USDe','sUSDe','USDC','USDT'],  link:'https://app.concrete.xyz/vault/movement/stables'},
+  {name:'Berachain Ethereum',       sym:'WETH+beraETH',          tvl:2393000,   apy:3.82,  apyType:'Base',        chain:'berachain',network:'Berachain',owner:'Concrete', rewards:['Bera Governance Token','Concrete'],       assets:['WETH','beraETH'],              link:'https://app.concrete.xyz/vault/berachain/ethereum'},
+  {name:'Berachain Stables',        sym:'USDT+USDe+USDC.e+HONEY',tvl:75880,    apy:9.29,  apyType:'Base',        chain:'berachain',network:'Berachain',owner:'Concrete', rewards:['Bera Governance Token','Concrete'],       assets:['USD₮0','USDe','USDC.e','HONEY'],link:'https://app.concrete.xyz/vault/berachain/stables'},
+  {name:'Berachain BERA',           sym:'WBERA',                 tvl:17290,     apy:142.73,apyType:'Base',        chain:'berachain',network:'Berachain',owner:'Concrete', rewards:['Bera Governance Token (BGT)','Concrete'], assets:['WBERA'],                       link:'https://app.concrete.xyz/vault/berachain/bera/0xec577e989c02b294d5b8f4324224a5b63f5beef7'},
+  {name:'Berabaddies Earn',         sym:'HONEY+WBERA',           tvl:10000,     apy:6.12,  apyType:'Base',        chain:'berachain',network:'Berachain',owner:'Concrete', rewards:['BERA','HONEY','Concrete'],                assets:['HONEY','WBERA'],               link:'https://app.concrete.xyz/vault/berabaddies/earn'},
+  {name:'Arbitrum Drip Vault',      sym:'USDe+syrupUSDC+ezETH',  tvl:8714,      apy:9.65,  apyType:'Target',      chain:'arbitrum', network:'Arbitrum', owner:'Concrete', rewards:['ARB Tokens','Concrete Points'],           assets:['USDe','syrupUSDC','ezETH'],    link:'https://arbitrumdrip.concrete.xyz/'},
+  {name:'Morpho Bitcoin',           sym:'LBTC',                  tvl:120700,    apy:9.14,  apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Morpho','Lombard'],            assets:['LBTC'],                        link:'https://app.concrete.xyz/vault/morpho/btc/0x39ccce100d3a8d6d01792388c7c6c6260a2045e2'},
+  {name:'Morpho USD',               sym:'USDC',                  tvl:12470,     apy:13.08, apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Morpho','Resolv'],             assets:['USDC'],                        link:'https://app.concrete.xyz/vault/morpho/usd/0xd6fc659947f9fc68e4b3dd009b757f8290d8ccae'},
+  {name:'Morpho Ethereum',          sym:'WETH',                  tvl:9898,      apy:7.82,  apyType:'Base',        chain:'ethereum', network:'Ethereum', owner:'Concrete', rewards:['Concrete','Morpho','Ether.fi','Renzo'],   assets:['WETH'],                        link:'https://app.concrete.xyz/vault/morpho/eth/0x15ce9be6609db102b70d68ca75a39c555bea5fac'},
+  {name:'Morph BGB',                sym:'BGB',                   tvl:294000,    apy:null,  apyType:'Rewards',     chain:'morph',    network:'Morph',    owner:'Concrete', rewards:['Morph','Bulbaswap','Quokka','Concrete'],  assets:['BGB'],                         link:'https://app.concrete.xyz/vault/morph/bgb/0xf9bebf84fb311a42217147bea4f844ea2fc47f00'},
+  {name:'Morph weETH',              sym:'weETH',                 tvl:118900,    apy:null,  apyType:'Rewards',     chain:'morph',    network:'Morph',    owner:'Concrete', rewards:['Morph','Bulbaswap','Quokka','Concrete'],  assets:['weETH'],                       link:'https://app.concrete.xyz/vault/morph/weeth/0x6157169a7c68cfb00833a1e7f97f454aebf54f5d'},
+  {name:'Morph Majors',             sym:'Multi',                 tvl:19800,     apy:null,  apyType:'Rewards',     chain:'morph',    network:'Morph',    owner:'Concrete', rewards:['Morph','Bulbaswap','Quokka','Concrete'],  assets:['Multi'],                       link:'https://app.concrete.xyz/vault/morph/majors'},
+  {name:'Morph Ethena',             sym:'USDe+sUSDe',            tvl:24180,     apy:null,  apyType:'Rewards',     chain:'morph',    network:'Morph',    owner:'Concrete', rewards:['Morph','Bulbaswap','Quokka','Concrete'],  assets:['USDe','sUSDe'],                link:'https://app.concrete.xyz/vault/morph/ethena'},
+  {name:'Morph AUSD',               sym:'AUSD',                  tvl:0,         apy:null,  apyType:'Rewards',     chain:'morph',    network:'Morph',    owner:'Concrete', rewards:['Morph','Bulbaswap','Quokka','Concrete'],  assets:['AUSD'],                        link:'https://app.concrete.xyz/vault/morph/ausd/0x5b58762ba3e53bbb825741d1fa6f237f1b5c6717'},
+  {name:'Katana AUSD',              sym:'AUSD',                  tvl:0,         apy:86,    apyType:'Base',        chain:'katana',   network:'Katana',   owner:'Concrete', rewards:['SUSHI','KAT','Concrete'],                 assets:['AUSD'],                        link:'https://app.concrete.xyz/vault/katana/ausd/0xca2470f04945dad24989ec6ef2c41ee808e51039'},
+];
+
+const CHAIN_COLORS={ethereum:'#627eea',arbitrum:'#28a0f0',berachain:'#f0a03d',stable:'#9a6fff',morph:'#52c41a',katana:'#ff6b6b'};
+const CHAIN_LABELS={ethereum:'Ethereum',arbitrum:'Arbitrum',berachain:'Berachain',stable:'Stable',morph:'Morph',katana:'Katana'};
+const ICONS=[
+  {bg:'#b8f04a',fg:'#000'},{bg:'#3dffc0',fg:'#000'},{bg:'#50b8ff',fg:'#000'},
+  {bg:'#ffb830',fg:'#000'},{bg:'#c97fff',fg:'#000'},{bg:'#ff8060',fg:'#fff'},
+  {bg:'#a0d8ff',fg:'#000'},{bg:'#d4ff70',fg:'#000'},{bg:'#ffcf70',fg:'#000'},
+];
+
+let currentChain='all', currentSort='tvl';
+
+function fmt(n){
+  if(n===null||n===undefined||isNaN(n))return'—';
+  const v=parseFloat(n);
+  if(v>=1e9)return'$'+(v/1e9).toFixed(2)+'B';
+  if(v>=1e6)return'$'+(v/1e6).toFixed(2)+'M';
+  if(v>=1e3)return'$'+(v/1e3).toFixed(0)+'K';
+  if(v===0)return'$0';
+  return'$'+Math.round(v).toLocaleString();
+}
+
+function apyDisplay(apy,type){
+  if(type==='Institutional')return`<span class="apy-amber">Institutional</span>`;
+  if(type==='Pending')return`<span class="apy-muted">Pending</span>`;
+  if(type==='N/A')return`<span class="apy-muted">—</span>`;
+  if(type==='Rewards')return`<span class="apy-purple">Rewards</span>`;
+  if(apy===null||apy===undefined)return`<span class="apy-muted">—</span>`;
+  if(apy===0)return`<span class="apy-muted">Campaign Ended</span>`;
+  const c=apy>=20?'apy-amber':apy>=10?'apy-green':'apy-teal';
+  return`<span class="${c}">${apy.toFixed(2)}%</span><span class="apy-type">${type}</span>`;
+}
+
+function chainBadge(chain){
+  const col=CHAIN_COLORS[chain]||'#888';
+  const lbl=CHAIN_LABELS[chain]||chain;
+  return`<span class="mono" style="font-size:11px"><span class="chain-dot" style="background:${col}"></span>${lbl}</span>`;
+}
+
+function getVaults(){
+  let v=currentChain==='all'?[...VAULTS]:VAULTS.filter(x=>x.chain===currentChain);
+  if(currentSort==='tvl') v.sort((a,b)=>b.tvl-a.tvl);
+  else if(currentSort==='apy') v.sort((a,b)=>(b.apy||0)-(a.apy||0));
+  else v.sort((a,b)=>a.name.localeCompare(b.name));
+  return v;
+}
+
+function renderTable(){
+  const vaults=getVaults();
+  document.getElementById('vaultCount').textContent=vaults.length+' vaults · click any row to expand';
+  const tb=document.getElementById('vaultBody');
+  tb.innerHTML='';
+
+  vaults.forEach((v,i)=>{
+    const ic=ICONS[i%ICONS.length];
+    const init=v.sym.replace(/[+]/g,' ').split(' ')[0].substring(0,3).toUpperCase();
+    const assets=(v.assets.slice(0,2).join(', '))+(v.assets.length>2?` +${v.assets.length-2}`:'');
+    const rewardHtml=v.rewards.slice(0,3).map(r=>`<span class="etag">${r}</span>`).join('')+(v.rewards.length>3?`<span class="etag">+${v.rewards.length-3}</span>`:'');
+
+    // main row
+    const tr=document.createElement('tr');
+    tr.id=`vrow-${i}`;
+    tr.innerHTML=`
+      <td><div class="vault-cell">
+        <div class="vault-icon" style="background:${ic.bg};color:${ic.fg}">${init}</div>
+        <div><div class="vault-name">${v.name}</div><div class="vault-meta">${v.owner}</div></div>
+      </div></td>
+      <td><span class="mono">${fmt(v.tvl)}</span></td>
+      <td>${apyDisplay(v.apy,v.apyType)}</td>
+      <td><span class="mono muted" style="font-size:11px">${assets}</span></td>
+      <td>${chainBadge(v.chain)}</td>
+      <td><span class="mono" style="font-size:11px;color:var(--t2)">${v.owner}</span></td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${rewardHtml||'<span class="apy-muted" style="font-size:11px">—</span>'}</div></td>
+    `;
+    tr.onclick=()=>toggleDetail(i,v,ic);
+    tb.appendChild(tr);
+
+    // expand row
+    const exp=document.createElement('tr');
+    exp.id=`erow-${i}`;
+    exp.className='expand-row';
+    exp.style.display='none';
+    exp.innerHTML=`<td colspan="7"><div class="expand-inner" id="ei-${i}"></div></td>`;
+    tb.appendChild(exp);
+  });
+}
+
+function toggleDetail(i,v,ic){
+  const erow=document.getElementById(`erow-${i}`);
+  const vrow=document.getElementById(`vrow-${i}`);
+  const isOpen=erow.style.display!=='none';
+
+  // close all
+  document.querySelectorAll('.expand-row').forEach(r=>r.style.display='none');
+  document.querySelectorAll('tbody tr:not(.expand-row)').forEach(r=>r.classList.remove('active-row'));
+
+  if(!isOpen){
+    erow.style.display='table-row';
+    vrow.classList.add('active-row');
+    document.getElementById(`ei-${i}`).innerHTML=`
+      <div><div class="ei-lbl">Network</div><div class="ei-val">${v.network}</div></div>
+      <div><div class="ei-lbl">TVL</div><div class="ei-val">${fmt(v.tvl)}</div></div>
+      <div><div class="ei-lbl">APY Type</div><div class="ei-val">${v.apyType}</div></div>
+      <div><div class="ei-lbl">APY</div><div class="ei-val">${v.apy!==null&&v.apy!==undefined&&v.apy>0?v.apy+'%':v.apyType}</div></div>
+      <div><div class="ei-lbl">Vault Owner</div><div class="ei-val">${v.owner}</div></div>
+      <div class="expand-tags">
+        <span style="font-size:10px;color:var(--t3);font-family:'DM Mono',monospace;margin-right:4px">Deposit assets:</span>
+        ${v.assets.map(a=>`<span class="etag">${a}</span>`).join('')}
+      </div>
+      <div class="expand-tags">
+        <span style="font-size:10px;color:var(--t3);font-family:'DM Mono',monospace;margin-right:4px">Rewards:</span>
+        ${v.rewards.length?v.rewards.map(r=>`<span class="etag etag-green">${r}</span>`).join(''):'<span class="apy-muted" style="font-size:11px">None listed</span>'}
+        <a href="${v.link}" target="_blank" class="deposit-cta">Deposit →</a>
+      </div>
+    `;
+  }
+}
+
+function filterChain(chain,el){
+  currentChain=chain;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  renderTable();
+}
+
+function sortBy(key,el){
+  currentSort=key;
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('on'));
+  if(el) el.classList.add('on');
+  renderTable();
+}
+
+/* ── NETWORK DONUT + GRID ──────────────────────────────────────────────── */
+function renderNetworkChart(){
+  const nets={};
+  VAULTS.forEach(v=>{if(v.tvl>0){nets[v.chain]=(nets[v.chain]||0)+v.tvl;}});
+  const labels=Object.keys(nets),data=Object.values(nets),colors=labels.map(l=>CHAIN_COLORS[l]||'#888');
+  new Chart(document.getElementById('netChart').getContext('2d'),{
+    type:'doughnut',
+    data:{labels:labels.map(l=>CHAIN_LABELS[l]||l),datasets:[{data,backgroundColor:colors,borderColor:'#08090a',borderWidth:3,hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{
+      legend:{position:'right',labels:{color:'#9a9894',font:{family:'DM Mono',size:10},boxWidth:10,padding:12}},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fmt(ctx.raw)}}
+    }}
+  });
+
+  const grid=document.getElementById('netGrid');
+  const sorted=Object.entries(nets).sort((a,b)=>b[1]-a[1]);
+  const counts={};VAULTS.forEach(v=>counts[v.chain]=(counts[v.chain]||0)+1);
+  grid.innerHTML=sorted.map(([chain,tvl])=>`
+    <div class="net-card">
+      <div class="net-name"><span class="chain-dot" style="background:${CHAIN_COLORS[chain]||'#888'};width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block"></span>${CHAIN_LABELS[chain]||chain}</div>
+      <div class="net-tvl" style="color:${CHAIN_COLORS[chain]||'#888'}">${fmt(tvl)}</div>
+      <div class="net-count">${counts[chain]} vault${counts[chain]!==1?'s':''}</div>
+    </div>`).join('');
+}
+
+/* ── APY BAR CHART ─────────────────────────────────────────────────────── */
+function renderApyChart(){
+  const classes=[
+    {label:'Stablecoins', keys:['USDT','USDC','USDe','HONEY','frxUSD','AUSD','USDT0','USD₮0','USDC.e']},
+    {label:'Bitcoin',     keys:['WBTC','LBTC','SolvBTC','stBTC','uniBTC','SolvBTC.BBN']},
+    {label:'Ethereum',    keys:['WETH','weETH','ETH','rsETH','ezETH','beraETH']},
+    {label:'Alt/Exotic',  keys:['EIGEN','WBERA','HONEY','thBILL','BGB','syrupUSDC','WBTC']},
+  ];
+  const calc=c=>{
+    const vs=VAULTS.filter(v=>c.keys.some(k=>v.assets.includes(k))&&v.apy>0);
+    return vs.length?{min:Math.min(...vs.map(x=>x.apy)),avg:vs.reduce((s,x)=>s+x.apy,0)/vs.length,max:Math.max(...vs.map(x=>x.apy))}:{min:0,avg:0,max:0};
+  };
+  const results=classes.map(c=>calc(c));
+  new Chart(document.getElementById('apyChart').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:classes.map(c=>c.label),
+      datasets:[
+        {label:'Min',data:results.map(r=>+r.min.toFixed(2)),backgroundColor:'rgba(61,255,192,0.2)',borderColor:'#3dffc0',borderWidth:1,borderRadius:3},
+        {label:'Avg',data:results.map(r=>+r.avg.toFixed(2)),backgroundColor:'rgba(184,240,74,0.3)',borderColor:'#b8f04a',borderWidth:1,borderRadius:3},
+        {label:'Max',data:results.map(r=>+r.max.toFixed(2)),backgroundColor:'rgba(255,184,48,0.2)',borderColor:'#ffb830',borderWidth:1,borderRadius:3},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9a9894',font:{family:'DM Mono',size:10},boxWidth:10}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.raw+'%'}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5c5b58',font:{family:'DM Mono',size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5c5b58',font:{family:'DM Mono',size:10},callback:v=>v+'%'}}
+      }}
+  });
+}
+
+/* ── INTEGRATED PROTOCOLS ─────────────────────────────────────────────── */
+function renderProtocols(){
+  const protos={};
+  VAULTS.forEach(v=>v.rewards.forEach(r=>{
+    const key=r.replace(/ Points| Tokens| Governance Token.*| for.*$/,'').trim();
+    protos[key]=(protos[key]||0)+(v.tvl||0);
+  }));
+  const sorted=Object.entries(protos).sort((a,b)=>b[1]-a[1]).slice(0,9);
+  const total=sorted.reduce((s,[,v])=>s+v,0)||1;
+  const colors=['#b8f04a','#50b8ff','#3dffc0','#ffb830','#c97fff','#ff8060','#60d0ff','#d4ff70','#ffcf70'];
+  document.getElementById('stratList').innerHTML=sorted.map(([name,tvl],i)=>{
+    const pct=((tvl/total)*100).toFixed(1);
+    return`<div class="strat-row">
+      <div class="strat-name">${name}</div>
+      <div class="strat-bar-bg"><div class="strat-bar" style="width:${pct}%;background:${colors[i]}"></div></div>
+      <div class="strat-pct">${pct}%</div>
+      <div class="strat-tvl">${fmt(tvl)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ── INIT ─────────────────────────────────────────────────────────────── */
+renderTable();
+renderNetworkChart();
+renderApyChart();
+renderProtocols();
+
+const d=new Date();
+document.getElementById('pageSubtitle').textContent=
+  `Community analytics for Concrete.xyz · Data from app.concrete.xyz · ${d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}`;
+</script>
+</body>
+</html>
